@@ -1,0 +1,7 @@
+sucursal,tipo_tarjeta,stock_inicial,recibidas,entregadas,dias_reposicion
+Arequipa,Clásica,,50,140,7
+Cusco,Oro,90,-20,30,10
+Iquitos,Platinum,diez,0,3,15
+Piura,,60,60,100,7
+Iquitos,Oro,15,10,40,10
+Cusco,Clásica,80,40,95,0

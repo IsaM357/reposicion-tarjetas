@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reposición de Tarjetas por Sucursal</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-content">
+      <div>
+        <p class="eyebrow">Control de Inventario Bancario</p>
+        <h1>Reposición de Tarjetas por Sucursal</h1>
+        <p class="subtitle">
+          Calcula el stock disponible, la cobertura y el pedido sugerido por sucursal y tipo de tarjeta.
+        </p>
+      </div>
+      <div class="privacy-badge" aria-label="Aviso de privacidad">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        Solo cantidades · Sin números de tarjeta ni datos de clientes
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="panels-grid" aria-label="Entrada de datos">
+      <article class="card">
+        <div class="card-header">
+          <h2>1. Cargar archivo CSV</h2>
+          <p class="card-help">
+            Columnas requeridas:
+            <code>sucursal, tipo_tarjeta, stock_inicial, recibidas, entregadas, dias_reposicion</code>
+          </p>
+        </div>
+
+        <label class="dropzone" for="csv-input" id="dropzone">
+          <input type="file" id="csv-input" accept=".csv,text/csv" />
+          <span class="dropzone-title">Seleccionar o arrastrar archivo CSV</span>
+          <span class="dropzone-subtitle" id="csv-file-name">Ningún archivo seleccionado</span>
+        </label>
+
+        <div id="csv-feedback" class="feedback-message" role="status" aria-live="polite" hidden></div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h2>2. Agregar fila a mano</h2>
+          <p class="card-help">
+            Ingresa cantidades totales por tipo de tarjeta para sumarlas al cálculo.
+          </p>
+        </div>
+
+        <form id="manual-form" class="manual-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="input-sucursal">Sucursal</label>
+              <input
+                type="text"
+                id="input-sucursal"
+                name="sucursal"
+                placeholder="Ej. Arequipa"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field">
+              <label for="input-tipo">Tipo de tarjeta</label>
+              <input
+                type="text"
+                id="input-tipo"
+                name="tipo_tarjeta"
+                list="card-types-list"
+                placeholder="Ej. Clásica"
+                autocomplete="off"
+              />
+              <datalist id="card-types-list">
+                <option value="Clásica"></option>
+                <option value="Oro"></option>
+                <option value="Platinum"></option>
+                <option value="Black"></option>
+              </datalist>
+            </div>
+
+            <div class="field">
+              <label for="input-stock">Stock inicial</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                id="input-stock"
+                name="stock_inicial"
+                placeholder="0"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field">
+              <label for="input-recibidas">Recibidas</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                id="input-recibidas"
+                name="recibidas"
+                placeholder="0"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field">
+              <label for="input-entregadas">Entregadas (últimos 30 días)</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                id="input-entregadas"
+                name="entregadas"
+                placeholder="0"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field">
+              <label for="input-dias">Días de reposición</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                id="input-dias"
+                name="dias_reposicion"
+                placeholder="Ej. 7"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div id="form-error" class="feedback-message is-error" role="alert" hidden></div>
+          <div id="form-success" class="feedback-message is-success" role="status" hidden></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-outline">Agregar fila</button>
+          </div>
+        </form>
+      </article>
+    </section>
+
+    <section class="card controls-bar" aria-label="Filtro y cálculo">
+      <div class="controls-info">
+        <span class="status-pill" id="valid-count-pill">0 filas válidas cargadas</span>
+        <span class="status-pill is-warning" id="invalid-count-pill" hidden>0 filas inválidas</span>
+        <span class="pending-note" id="pending-calc-note" hidden>
+          Hay datos nuevos sin calcular. Presiona "Calcular reposición".
+        </span>
+      </div>
+
+      <div class="controls-actions">
+        <div class="filter-group">
+          <label for="branch-filter">Sucursal:</label>
+          <select id="branch-filter">
+            <option value="__ALL__">Todas las sucursales</option>
+          </select>
+        </div>
+
+        <button type="button" id="calculate-btn" class="btn btn-primary" disabled>
+          Calcular reposición
+        </button>
+
+        <button type="button" id="clear-btn" class="btn btn-secondary" disabled>
+          Limpiar todo
+        </button>
+      </div>
+    </section>
+
+    <section id="results-section" class="results-section" aria-label="Resultados de reposición" hidden>
+      <div class="summary-grid">
+        <article class="summary-card">
+          <span class="summary-label">Tarjetas entregadas en total</span>
+          <strong class="summary-value" id="sum-entregadas">0</strong>
+        </article>
+
+        <article class="summary-card">
+          <span class="summary-label">Stock actual total</span>
+          <strong class="summary-value" id="sum-stock-actual">0</strong>
+        </article>
+
+        <article class="summary-card is-highlight">
+          <span class="summary-label">Tarjetas a pedir en total</span>
+          <strong class="summary-value" id="sum-pedir">0</strong>
+        </article>
+
+        <article class="summary-card" id="urgent-summary-card">
+          <span class="summary-label">Filas urgentes</span>
+          <strong class="summary-value" id="sum-urgentes">0</strong>
+        </article>
+      </div>
+
+      <article class="card table-card">
+        <div class="table-header">
+          <div>
+            <h2>Detalle por sucursal y tipo de tarjeta</h2>
+            <p class="card-help" id="results-subtitle">
+              Ordenado por nivel de urgencia (rojo, amarillo, verde).
+            </p>
+          </div>
+          <div class="legend" aria-label="Leyenda de estados">
+            <span class="badge badge-urgente">URGENTE</span>
+            <span class="badge badge-pedir">PEDIR</span>
+            <span class="badge badge-ok">OK</span>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table" id="results-table">
+            <thead>
+              <tr>
+                <th>Sucursal</th>
+                <th>Tipo de tarjeta</th>
+                <th class="num">Stock actual</th>
+                <th class="num">Días de cobertura</th>
+                <th class="num">Tarjetas a pedir</th>
+                <th>Estado</th>
+                <th class="detail-col">Detalle</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section id="invalid-section" class="card invalid-card" aria-label="Filas inválidas" hidden>
+      <div class="card-header">
+        <h2>Filas inválidas excluidas del cálculo</h2>
+        <p class="card-help">
+          Estas filas no cumplen las reglas de validación y no se incluyen en los totales ni en la tabla.
+        </p>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table invalid-table">
+          <thead>
+            <tr>
+              <th>Fila</th>
+              <th>Datos recibidos</th>
+              <th>Motivo del error</th>
+            </tr>
+          </thead>
+          <tbody id="invalid-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>
+        Reposición de Tarjetas por Sucursal · Procesamiento 100% local en tu navegador (sin servidor ni base de datos).
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
