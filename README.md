@@ -7,7 +7,7 @@ Reemplaza el cruce manual de múltiples archivos de Excel con un cálculo autom�
 ## Cómo usarla
 
 ### En línea (GitHub Pages)
-- Enlace de la aplicación: `https://TU-USUARIO.github.io/TU-REPOSITORIO/` *(reemplazar con la URL publicada en GitHub Pages)*.
+- Enlace de la aplicación: https://isam357.github.io/reposicion-tarjetas/
 - Funciona completamente en el navegador (archivos estáticos `index.html`, `style.css` y `app.js`), sin servidor ni base de datos, y es adaptable a celular.
 
 ### De forma local
